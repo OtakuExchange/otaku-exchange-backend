@@ -8,12 +8,8 @@ import com.otakuexchange.domain.repositories.IUserRepository
 import com.otakuexchange.domain.repositories.ICommentRepository
 import com.otakuexchange.domain.repositories.IBookmarkRepository
 import com.otakuexchange.domain.repositories.IEntityRepository
-import com.otakuexchange.domain.repositories.IOrderRecordRepository
-import com.otakuexchange.domain.repositories.IOrderBookRepository
 import com.otakuexchange.domain.repositories.ISubtopicRepository
 import com.otakuexchange.domain.repositories.IRankRepository
-import com.otakuexchange.domain.repositories.IPositionRepository
-import com.otakuexchange.domain.services.OrderMatchingService
 import com.otakuexchange.infra.repositories.NeonSubtopicRepository
 import com.otakuexchange.infra.repositories.NeonTopicRepository
 import com.otakuexchange.infra.repositories.NeonBookmarkRepository
@@ -22,10 +18,7 @@ import com.otakuexchange.infra.repositories.NeonEventRepository
 import com.otakuexchange.infra.repositories.NeonMarketRepository
 import com.otakuexchange.infra.repositories.NeonUserRepository
 import com.otakuexchange.infra.repositories.NeonCommentRepository
-import com.otakuexchange.infra.repositories.NeonOrderRecordRepository
 import com.otakuexchange.infra.repositories.NeonRankRepository
-import com.otakuexchange.infra.repositories.NeonPositionRepository
-import com.otakuexchange.infra.repositories.RedisOrderBookRepository
 import com.otakuexchange.application.controllers.IRouteController
 import com.otakuexchange.application.controllers.TopicController
 import com.otakuexchange.application.controllers.EventController
@@ -63,11 +56,8 @@ val appModule = module {
     single<ICommentRepository> { NeonCommentRepository() }
     single<IBookmarkRepository> { NeonBookmarkRepository() }
     single<IEntityRepository> { NeonEntityRepository() }
-    single<IOrderRecordRepository> { NeonOrderRecordRepository() }
     single<ISubtopicRepository> { NeonSubtopicRepository() }
-    single<IOrderBookRepository> { RedisOrderBookRepository() }
     single<IRankRepository> { NeonRankRepository() }
-    single<IPositionRepository> { NeonPositionRepository() }
     single<IDailyStreakRepository> { NeonDailyStreakRepository() }
     single<IBalanceTransactionRepository> { NeonBalanceTransactionRepository() }
 
@@ -77,7 +67,6 @@ val appModule = module {
     single<IFirstStakeBonusRepository> { NeonFirstStakeBonusRepository() }
 
     // Services
-    single { OrderMatchingService(get(), get(), get(), get(), get()) }
     single { EventSchedulerService(get()) }
     single {
         ParimutuelService(
@@ -96,7 +85,7 @@ val appModule = module {
     single<IRouteController>(named("subtopicController")) { SubtopicController(get(), get()) }
     single<IRouteController>(named("authController")) { AuthController(get()) }
     single<IRouteController>(named("rankController")) { RankController(get()) }
-    single<IRouteController>(named("adminController")) { AdminController(get(), get(), get()) }
+    single<IRouteController>(named("adminController")) { AdminController(get(), get()) }
     single<IRouteController>(named("stakeController")) { ParimutuelController(get(), get(), get(), get(), get()) }
     single<IRouteController>(named("dailyStreakController")) { DailyStreakController(get(), get(), get()) }
     single<IRouteController>(named("entityController")) { EntityController(get(), get()) }

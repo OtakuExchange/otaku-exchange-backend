@@ -8,7 +8,6 @@ import com.otakuexchange.infra.tables.EventSubtopicTable
 import com.otakuexchange.infra.tables.EventTable
 import com.otakuexchange.infra.tables.UserEventViewTable
 import com.otakuexchange.infra.tables.MarketTable
-import com.otakuexchange.infra.tables.TradeHistoryTable
 import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
@@ -183,27 +182,7 @@ class NeonEventRepository : IEventRepository {
         alias          = this[EventTable.alias]
     )
 
-    private fun calcVolumeByEvent(eventIds: List<Uuid>): Map<Uuid, Long> {
-        if (eventIds.isEmpty()) return emptyMap()
-        val marketsByEvent = MarketTable.selectAll()
-            .where { MarketTable.eventId inList eventIds }
-            .groupBy({ it[MarketTable.eventId] }, { it[MarketTable.id] })
-
-        val allMarketIds = marketsByEvent.values.flatten()
-        if (allMarketIds.isEmpty()) return emptyMap()
-
-        val tradesByMarket = TradeHistoryTable.selectAll()
-            .where { TradeHistoryTable.marketId inList allMarketIds }
-            .groupBy { it[TradeHistoryTable.marketId] }
-
-        return marketsByEvent.mapValues { (_, marketIds) ->
-            marketIds.sumOf { marketId ->
-                tradesByMarket[marketId]?.sumOf {
-                    it[TradeHistoryTable.escrowPerContract].toLong() * it[TradeHistoryTable.quantity].toLong()
-                } ?: 0L
-            }
-        }
-    }
+    private fun calcVolumeByEvent(eventIds: List<Uuid>): Map<Uuid, Long> = emptyMap()
 
     private fun subtopicIdsByEventIds(eventIds: List<Uuid>): Map<Uuid, List<Uuid>> {
         if (eventIds.isEmpty()) return emptyMap()

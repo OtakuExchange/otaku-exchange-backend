@@ -7,7 +7,6 @@ import org.koin.ktor.plugin.Koin
 import org.koin.logger.slf4jLogger
 import org.koin.ktor.ext.get
 import com.otakuexchange.infra.DatabaseFactory
-import com.otakuexchange.infra.RedisFactory
 import com.otakuexchange.di.appModule
 import com.otakuexchange.domain.services.EventSchedulerService
 import com.otakuexchange.plugins.*
@@ -18,7 +17,6 @@ fun main(args: Array<String>) {
 
 fun Application.module() {
     DatabaseFactory.init()
-    RedisFactory.init()
     install(Koin) {
         slf4jLogger()
         modules(appModule)

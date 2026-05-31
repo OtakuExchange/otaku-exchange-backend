@@ -7,7 +7,6 @@ import com.otakuexchange.domain.market.MarketStatus
 import com.otakuexchange.domain.market.MarketWithEntity
 import com.otakuexchange.infra.tables.EntityTable
 import com.otakuexchange.infra.tables.MarketTable
-import com.otakuexchange.infra.tables.TradeHistoryTable
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.alias
@@ -33,19 +32,15 @@ class NeonMarketRepository : IMarketRepository {
             .selectAll()
             .where { MarketTable.eventId eq eventId }
             .map { it.toMarketWithEntity() }
-        val marketIds = markets.map { it.id }
-        val volumeByMarket = calcVolumeByMarket(marketIds)
-        markets.map { it.copy(tradeVolume = volumeByMarket[it.id] ?: 0L) }
+        markets
     }
 
     override suspend fun getById(id: Uuid): MarketWithEntity? = transaction {
-        val market = marketWithEntityQuery
+        marketWithEntityQuery
             .selectAll()
             .where { MarketTable.id eq id }
             .singleOrNull()
-            ?.toMarketWithEntity() ?: return@transaction null
-        val volume = calcVolumeByMarket(listOf(id))[id] ?: 0L
-        market.copy(tradeVolume = volume)
+            ?.toMarketWithEntity()
     }
 
     override suspend fun save(market: Market): Market = transaction {
@@ -81,20 +76,6 @@ class NeonMarketRepository : IMarketRepository {
 
     override suspend fun delete(id: Uuid): Boolean = transaction {
         MarketTable.deleteWhere { MarketTable.id eq id } > 0
-    }
-
-    // ── Volume ────────────────────────────────────────────────────────────────
-
-    private fun calcVolumeByMarket(marketIds: List<Uuid>): Map<Uuid, Long> {
-        if (marketIds.isEmpty()) return emptyMap()
-        return TradeHistoryTable.selectAll()
-            .where { TradeHistoryTable.marketId inList marketIds }
-            .groupBy { it[TradeHistoryTable.marketId] }
-            .mapValues { (_, trades) ->
-                trades.sumOf {
-                    it[TradeHistoryTable.escrowPerContract].toLong() * it[TradeHistoryTable.quantity].toLong()
-                }
-            }
     }
 
     // ── Row mappers ───────────────────────────────────────────────────────────
