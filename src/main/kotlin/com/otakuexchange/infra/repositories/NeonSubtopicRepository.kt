@@ -69,7 +69,6 @@ class NeonSubtopicRepository : ISubtopicRepository {
                 )
             }
         val eventIds = events.map { it.id }
-        val volumeByEvent = calcVolumeByEvent(eventIds)
         val subtopicIdsByEventId = subtopicIdsByEventIds(eventIds)
 
         events.map { event ->
@@ -106,7 +105,6 @@ class NeonSubtopicRepository : ISubtopicRepository {
                 logoPath       = event.logoPath,
                 pandaScoreId   = event.pandaScoreId,
                 createdAt      = event.createdAt,
-                tradeVolume    = volumeByEvent[event.id] ?: 0L,
                 bookmarked     = bookmarked,
                 multiplier     = event.multiplier,
                 isNew          = isNew,
@@ -136,8 +134,6 @@ class NeonSubtopicRepository : ISubtopicRepository {
         name      = this[SubtopicTable.name],
         createdAt = this[SubtopicTable.createdAt]
     )
-
-    private fun calcVolumeByEvent(eventIds: List<Uuid>): Map<Uuid, Long> = emptyMap()
 
     private fun subtopicIdsByEventIds(eventIds: List<Uuid>): Map<Uuid, List<Uuid>> {
         if (eventIds.isEmpty()) return emptyMap()
