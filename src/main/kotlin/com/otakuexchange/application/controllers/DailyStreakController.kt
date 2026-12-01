@@ -23,6 +23,7 @@ class DailyStreakController(
 
         route.get("/rewards/daily") {
             val clerkId = call.clerkUserId
+                ?: return@get call.respond(HttpStatusCode.Unauthorized, "Not authenticated")
             val user = userRepository.findByProviderUserId(clerkId, AuthProvider.CLERK)
                 ?: return@get call.respond(HttpStatusCode.NotFound, "User not found")
             val status = streakRepository.getStatus(user.id)
@@ -31,6 +32,7 @@ class DailyStreakController(
 
         route.post("/rewards/daily/claim") {
             val clerkId = call.clerkUserId
+                ?: return@post call.respond(HttpStatusCode.Unauthorized, "Not authenticated")
             val user = userRepository.findByProviderUserId(clerkId, AuthProvider.CLERK)
                 ?: return@post call.respond(HttpStatusCode.NotFound, "User not found")
 

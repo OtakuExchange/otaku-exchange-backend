@@ -12,6 +12,7 @@ import io.github.cdimascio.dotenv.dotenv
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.*
 import io.ktor.server.auth.jwt.*
+import org.slf4j.LoggerFactory
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
@@ -40,12 +41,16 @@ class ParimutuelController(
     private val firstStakeBonusRepository: IFirstStakeBonusRepository
 ) : IRouteController {
 
+    private val logger = LoggerFactory.getLogger(ParimutuelController::class.java)
+
     private val devUserId: String? = runCatching {
         System.getenv("DEV_USER_ID") ?: dotenv()["DEV_USER_ID"]
     }.getOrNull()
 
     private suspend fun resolveUser(call: io.ktor.server.application.ApplicationCall): User? {
-        if (devUserId != null) return userRepository.findById(Uuid.parse(devUserId))
+        if (devUserId != null && call.principal<UserIdPrincipal>()?.name == "dev") {
+            return userRepository.findById(Uuid.parse(devUserId))
+        }
         val clerkId = call.principal<JWTPrincipal>()?.payload?.subject ?: return null
         return userRepository.findByProviderUserId(clerkId, AuthProvider.CLERK)
     }
@@ -64,6 +69,13 @@ class ParimutuelController(
         // List all pools for an event (amounts update as users stake)
         route.get("/events/{eventId}/pools") {
             val eventId = parseUuid(call, "eventId") ?: return@get
+            val clerkId = call.principal<JWTPrincipal>()?.payload?.subject
+            if (clerkId != null) {
+                val dbUser = userRepository.findByProviderUserId(clerkId, AuthProvider.CLERK)
+                logger.debug("GET /events/{}/pools — clerkId: {}, userId: {}", eventId, clerkId, dbUser?.id ?: "not found")
+            } else {
+                logger.debug("GET /events/{}/pools — caller: anonymous", eventId)
+            }
             val pools = marketPoolRepository.getByEventIdWithEntity(eventId)
             call.respond(pools)
         }

@@ -15,6 +15,7 @@ import com.otakuexchange.domain.event.EventStatus
 import com.otakuexchange.domain.repositories.parimutuel.IFirstStakeBonusRepository
 import com.otakuexchange.domain.repositories.IBalanceTransactionRepository
 import com.otakuexchange.domain.BalanceTransactionType
+import com.otakuexchange.domain.repositories.orders.IOrderRepository
 
 class ParimutuelService(
     private val stakeRepository: IStakeRepository,
@@ -22,7 +23,9 @@ class ParimutuelService(
     private val eventRepository: IEventRepository,
     private val userRepository: IUserRepository,
     private val firstStakeBonusRepository: IFirstStakeBonusRepository,
-    private val balanceTransactionRepository: IBalanceTransactionRepository
+    private val balanceTransactionRepository: IBalanceTransactionRepository,
+    /** When set, resolving a binary event also settles its limit-order market. */
+    private val orderRepository: IOrderRepository? = null
 ) {
 
     companion object {
@@ -173,6 +176,11 @@ class ParimutuelService(
                     }
                 }
             }
+        }
+
+        // Limit orders only exist on binary events: pay out shares, refund resting orders.
+        if (orderRepository != null && pools.size == 2) {
+            withContext(Dispatchers.IO) { orderRepository.settleEvent(eventId, winningPoolId) }
         }
     }
 }

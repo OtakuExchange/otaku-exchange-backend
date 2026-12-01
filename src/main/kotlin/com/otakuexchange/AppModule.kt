@@ -45,6 +45,15 @@ import com.otakuexchange.infra.repositories.parimutuel.NeonFirstStakeBonusReposi
 import com.otakuexchange.domain.repositories.IBalanceTransactionRepository
 import com.otakuexchange.infra.repositories.NeonBalanceTransactionRepository
 
+import com.otakuexchange.domain.repositories.orders.IOrderRepository
+import com.otakuexchange.domain.repositories.orders.IPositionRepository
+import com.otakuexchange.domain.repositories.orders.ITradeRepository
+import com.otakuexchange.infra.repositories.orders.NeonOrderRepository
+import com.otakuexchange.infra.repositories.orders.NeonPositionRepository
+import com.otakuexchange.infra.repositories.orders.NeonTradeRepository
+import com.otakuexchange.domain.services.LimitOrderService
+import com.otakuexchange.application.controllers.LimitOrderController
+
 import org.koin.core.qualifier.named
 
 val appModule = module {
@@ -66,6 +75,11 @@ val appModule = module {
     single<IStakeRepository>       { NeonStakeRepository() }
     single<IFirstStakeBonusRepository> { NeonFirstStakeBonusRepository() }
 
+    // Limit-order (binary CLOB) repositories
+    single<IOrderRepository>    { NeonOrderRepository() }
+    single<IPositionRepository> { NeonPositionRepository() }
+    single<ITradeRepository>    { NeonTradeRepository() }
+
     // Services
     single { EventSchedulerService(get()) }
     single {
@@ -75,7 +89,16 @@ val appModule = module {
             eventRepository       = get(),
             userRepository        = get(),
             firstStakeBonusRepository = get(),
-            balanceTransactionRepository = get()
+            balanceTransactionRepository = get(),
+            orderRepository       = get()
+        )
+    }
+    single {
+        LimitOrderService(
+            orderRepository      = get(),
+            marketPoolRepository = get(),
+            eventRepository      = get(),
+            userRepository       = get()
         )
     }
 
@@ -89,4 +112,5 @@ val appModule = module {
     single<IRouteController>(named("stakeController")) { ParimutuelController(get(), get(), get(), get(), get()) }
     single<IRouteController>(named("dailyStreakController")) { DailyStreakController(get(), get(), get()) }
     single<IRouteController>(named("entityController")) { EntityController(get(), get()) }
+    single<IRouteController>(named("limitOrderController")) { LimitOrderController(get(), get(), get(), get(), get()) }
 }

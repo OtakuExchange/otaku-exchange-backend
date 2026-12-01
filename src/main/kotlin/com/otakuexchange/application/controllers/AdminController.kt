@@ -20,7 +20,7 @@ class AdminController(
     }.getOrNull()
 
     private suspend fun resolveAdmin(call: io.ktor.server.application.ApplicationCall): User? {
-        val user = if (devUserId != null) {
+        val user = if (devUserId != null && call.principal<UserIdPrincipal>()?.name == "dev") {
             userRepository.findById(Uuid.parse(devUserId))
         } else {
             val clerkId = call.principal<JWTPrincipal>()?.payload?.subject ?: return null

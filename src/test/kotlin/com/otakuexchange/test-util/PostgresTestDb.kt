@@ -15,6 +15,9 @@ import com.otakuexchange.infra.tables.parimutuel.MarketPoolTable
 import com.otakuexchange.infra.tables.parimutuel.StakeTable
 import com.otakuexchange.infra.tables.parimutuel.FirstStakeBonusTable
 import com.otakuexchange.infra.tables.DailyStreakTable
+import com.otakuexchange.infra.tables.orders.OrderTable
+import com.otakuexchange.infra.tables.orders.TradeTable
+import com.otakuexchange.infra.tables.orders.PositionTable
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.SchemaUtils
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
@@ -47,7 +50,10 @@ object PostgresTestDb {
                 MarketPoolTable,
                 StakeTable,
                 FirstStakeBonusTable,
-                DailyStreakTable
+                DailyStreakTable,
+                OrderTable,
+                TradeTable,
+                PositionTable
             )
         }
     }
@@ -62,6 +68,9 @@ object PostgresTestDb {
                   comments,
                   bookmarks,
                   user_event_views,
+                  trades,
+                  orders,
+                  positions,
                   stakes,
                   first_stake_bonuses,
                   market_pools,

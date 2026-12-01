@@ -105,9 +105,33 @@ class NeonUserRepository : IUserRepository {
             ?.toUser() ?: error("User not found after balance subtraction")
     }
 
-    override suspend fun lockBalance(id: Uuid, amount: Long): Boolean = TODO("Not implemented")
-    override suspend fun unlockBalance(id: Uuid, amount: Long): Unit = TODO("Not implemented")
-    override suspend fun consumeLockedBalance(id: Uuid, amount: Long): Unit = TODO("Not implemented")
+    override suspend fun lockBalance(id: Uuid, amount: Long): Boolean = transaction {
+        if (amount <= 0L) return@transaction true
+        val user = UserTable.selectAll()
+            .where { UserTable.id eq id }
+            .singleOrNull()
+            ?.toUser() ?: return@transaction false
+        if (user.availableBalance < amount) return@transaction false
+        UserTable.update({ UserTable.id eq id }) {
+            it[UserTable.lockedBalance] = UserTable.lockedBalance + amount
+        }
+        true
+    }
+
+    override suspend fun unlockBalance(id: Uuid, amount: Long): Unit = transaction {
+        if (amount <= 0L) return@transaction
+        UserTable.update({ UserTable.id eq id }) {
+            it[UserTable.lockedBalance] = UserTable.lockedBalance - amount
+        }
+    }
+
+    override suspend fun consumeLockedBalance(id: Uuid, amount: Long): Unit = transaction {
+        if (amount <= 0L) return@transaction
+        UserTable.update({ UserTable.id eq id }) {
+            it[UserTable.balance] = UserTable.balance - amount
+            it[UserTable.lockedBalance] = UserTable.lockedBalance - amount
+        }
+    }
 
     private fun ResultRow.toUser() = User(
         id = this[UserTable.id],

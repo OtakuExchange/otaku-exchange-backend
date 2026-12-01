@@ -33,6 +33,9 @@ class EventController(
     private val scheduler: EventSchedulerService
 ) : IRouteController {
 
+    private suspend fun resolveClerkUser(call: io.ktor.server.application.ApplicationCall) =
+        call.clerkUserId?.let { userRepository.findByProviderUserId(it, AuthProvider.CLERK) }
+
     override fun registerRoutes(route: Route) {
 
         route.get("/topics/{topicId}/events") {
@@ -108,7 +111,7 @@ class EventController(
                 call.respond(HttpStatusCode.BadRequest, "Invalid id")
                 return@post
             }
-            val user = userRepository.findByProviderUserId(call.clerkUserId, AuthProvider.CLERK)
+            val user = resolveClerkUser(call)
                 ?: return@post call.respond(HttpStatusCode.Unauthorized, "User not found")
             eventRepository.markEventSeen(user.id, eventId)
             val updated = eventRepository.getById(eventId, user.id)
@@ -123,7 +126,7 @@ class EventController(
                 call.respond(HttpStatusCode.BadRequest, "Invalid id")
                 return@post
             }
-            val user = userRepository.findByProviderUserId(call.clerkUserId, AuthProvider.CLERK)
+            val user = resolveClerkUser(call)
                 ?: return@post call.respond(HttpStatusCode.Unauthorized, "User not found")
             val body = call.receive<CreateCommentRequest>()
             val saved = commentRepository.save(
@@ -139,7 +142,7 @@ class EventController(
                 call.respond(HttpStatusCode.BadRequest, "Invalid commentId")
                 return@post
             }
-            val user = userRepository.findByProviderUserId(call.clerkUserId, AuthProvider.CLERK)
+            val user = resolveClerkUser(call)
                 ?: return@post call.respond(HttpStatusCode.Unauthorized, "User not found")
             val liked = commentRepository.likeComment(commentId, user.id)
             if (liked) call.respond(HttpStatusCode.NoContent)
@@ -153,7 +156,7 @@ class EventController(
                 call.respond(HttpStatusCode.BadRequest, "Invalid commentId")
                 return@delete
             }
-            val user = userRepository.findByProviderUserId(call.clerkUserId, AuthProvider.CLERK)
+            val user = resolveClerkUser(call)
                 ?: return@delete call.respond(HttpStatusCode.Unauthorized, "User not found")
             val unliked = commentRepository.unlikeComment(commentId, user.id)
             if (unliked) call.respond(HttpStatusCode.NoContent)
@@ -167,7 +170,7 @@ class EventController(
                 call.respond(HttpStatusCode.BadRequest, "Invalid id")
                 return@post
             }
-            val user = userRepository.findByProviderUserId(call.clerkUserId, AuthProvider.CLERK)
+            val user = resolveClerkUser(call)
                 ?: return@post call.respond(HttpStatusCode.Unauthorized, "User not found")
             val added = bookmarkRepository.addBookmark(user.id, eventId)
             if (!added) {
@@ -186,7 +189,7 @@ class EventController(
                 call.respond(HttpStatusCode.BadRequest, "Invalid id")
                 return@delete
             }
-            val user = userRepository.findByProviderUserId(call.clerkUserId, AuthProvider.CLERK)
+            val user = resolveClerkUser(call)
                 ?: return@delete call.respond(HttpStatusCode.Unauthorized, "User not found")
             val removed = bookmarkRepository.removeBookmark(user.id, eventId)
             if (!removed) {
@@ -200,7 +203,7 @@ class EventController(
 
         route.post("/events") {
             val event = call.receive<Event>()
-            val user = userRepository.findByProviderUserId(call.clerkUserId, AuthProvider.CLERK)
+            val user = resolveClerkUser(call)
                 ?: return@post call.respond(HttpStatusCode.Unauthorized, "User not found")
 
             val saved = eventRepository.save(event.copy(name = event.name.trim(), alias = event.alias?.trim()))
@@ -243,7 +246,7 @@ class EventController(
         }
 
         route.patch("/events/{id}/status") {
-            val user = userRepository.findByProviderUserId(call.clerkUserId, AuthProvider.CLERK)
+            val user = resolveClerkUser(call)
                 ?: return@patch call.respond(HttpStatusCode.Unauthorized, "User not found")
             if (!user.isAdmin) return@patch call.respond(HttpStatusCode.Forbidden, "Admin only")
 

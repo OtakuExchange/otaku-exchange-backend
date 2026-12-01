@@ -1,0 +1,189 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_date": "2026-05-30T00:00:00.000Z",
+  "__export_source": "otaku-exchange-backend/limit-orders",
+  "resources": [
+    {
+      "_id": "wrk_limit_orders",
+      "_type": "workspace",
+      "parentId": null,
+      "name": "Otaku Exchange – Limit Orders",
+      "description": "Binary CLOB endpoints for limit orders, positions and trades."
+    },
+    {
+      "_id": "env_base",
+      "_type": "environment",
+      "parentId": "wrk_limit_orders",
+      "name": "Base Environment",
+      "data": {
+        "base_url": "http://localhost:8080",
+        "jwt": "your-clerk-jwt-here",
+        "event_id": "00000000-0000-0000-0000-000000000002",
+        "pool_a_id": "00000000-0000-0000-0000-000000000100",
+        "pool_b_id": "00000000-0000-0000-0000-000000000101",
+        "order_id": "replace-with-real-order-id"
+      }
+    },
+    {
+      "_id": "env_dev",
+      "_type": "environment",
+      "parentId": "wrk_limit_orders",
+      "name": "Local Dev (DEV_USER_ID bypass)",
+      "data": {
+        "base_url": "http://localhost:8080",
+        "jwt": "dev",
+        "event_id": "replace-with-real-event-id",
+        "pool_a_id": "replace-with-pool-a-id",
+        "pool_b_id": "replace-with-pool-b-id",
+        "order_id": "replace-with-real-order-id"
+      }
+    },
+    {
+      "_id": "fld_public",
+      "_type": "request_group",
+      "parentId": "wrk_limit_orders",
+      "name": "Public"
+    },
+    {
+      "_id": "fld_protected",
+      "_type": "request_group",
+      "parentId": "wrk_limit_orders",
+      "name": "Protected (JWT required)"
+    },
+    {
+      "_id": "fld_admin",
+      "_type": "request_group",
+      "parentId": "wrk_limit_orders",
+      "name": "Admin"
+    },
+
+    {
+      "_id": "req_orderbook",
+      "_type": "request",
+      "parentId": "fld_public",
+      "name": "Get Order Book",
+      "method": "GET",
+      "url": "{{ base_url }}/events/{{ event_id }}/orderbook",
+      "description": "Returns open resting orders for each pool, aggregated by price level. No auth required.",
+      "headers": [],
+      "body": {}
+    },
+    {
+      "_id": "req_trade_history",
+      "_type": "request",
+      "parentId": "fld_public",
+      "name": "Get Trade History (event)",
+      "method": "GET",
+      "url": "{{ base_url }}/events/{{ event_id }}/trades",
+      "description": "All fills for an event, newest first. No auth required.",
+      "headers": [],
+      "body": {}
+    },
+
+    {
+      "_id": "req_place_order",
+      "_type": "request",
+      "parentId": "fld_protected",
+      "name": "Place Order",
+      "method": "POST",
+      "url": "{{ base_url }}/orders",
+      "description": "Buy up to <quantity> shares of a pool at <= <price> cents each.\n\nThe pool you choose is your direction — no buy/sell side needed.\nTwo orders match when they are on opposite pools and their prices sum to >= 100.\n\nEscrow: price * quantity is locked from your balance immediately.\nFill: actual cost may be less (price improvement) — surplus is refunded.",
+      "headers": [
+        { "name": "Authorization", "value": "Bearer {{ jwt }}", "description": "" },
+        { "name": "Content-Type", "value": "application/json", "description": "" }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"marketPoolId\": \"{{ pool_a_id }}\",\n  \"price\": 60,\n  \"quantity\": 10\n}"
+      }
+    },
+    {
+      "_id": "req_place_order_opposite",
+      "_type": "request",
+      "parentId": "fld_protected",
+      "name": "Place Order (opposite pool – crosses book)",
+      "method": "POST",
+      "url": "{{ base_url }}/orders",
+      "description": "Place a buy on pool B at 50c. If a resting pool-A order at 60c exists, this will match (60+50=110>=100). The taker pays 40c (100-60), not 50c — that's price improvement.",
+      "headers": [
+        { "name": "Authorization", "value": "Bearer {{ jwt }}", "description": "" },
+        { "name": "Content-Type", "value": "application/json", "description": "" }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"marketPoolId\": \"{{ pool_b_id }}\",\n  \"price\": 50,\n  \"quantity\": 10\n}"
+      }
+    },
+    {
+      "_id": "req_my_orders",
+      "_type": "request",
+      "parentId": "fld_protected",
+      "name": "My Orders",
+      "method": "GET",
+      "url": "{{ base_url }}/orders/me",
+      "description": "All orders placed by the authenticated user, newest first.",
+      "headers": [
+        { "name": "Authorization", "value": "Bearer {{ jwt }}", "description": "" }
+      ],
+      "body": {}
+    },
+    {
+      "_id": "req_cancel_order",
+      "_type": "request",
+      "parentId": "fld_protected",
+      "name": "Cancel Order",
+      "method": "DELETE",
+      "url": "{{ base_url }}/orders/{{ order_id }}",
+      "description": "Cancel a resting order. Remaining escrow (price × unfilled quantity) is released back to available balance.",
+      "headers": [
+        { "name": "Authorization", "value": "Bearer {{ jwt }}", "description": "" }
+      ],
+      "body": {}
+    },
+    {
+      "_id": "req_my_positions",
+      "_type": "request",
+      "parentId": "fld_protected",
+      "name": "My Positions",
+      "method": "GET",
+      "url": "{{ base_url }}/positions/me",
+      "description": "All non-zero share positions held by the authenticated user, with avgPrice (weighted average cents paid per share).",
+      "headers": [
+        { "name": "Authorization", "value": "Bearer {{ jwt }}", "description": "" }
+      ],
+      "body": {}
+    },
+    {
+      "_id": "req_my_trades",
+      "_type": "request",
+      "parentId": "fld_protected",
+      "name": "My Trades",
+      "method": "GET",
+      "url": "{{ base_url }}/trades/me",
+      "description": "All fills the authenticated user participated in (as maker or taker), newest first.",
+      "headers": [
+        { "name": "Authorization", "value": "Bearer {{ jwt }}", "description": "" }
+      ],
+      "body": {}
+    },
+
+    {
+      "_id": "req_settle",
+      "_type": "request",
+      "parentId": "fld_admin",
+      "name": "Settle Event (order market)",
+      "method": "POST",
+      "url": "{{ base_url }}/events/{{ event_id }}/settle-orders",
+      "description": "Settle the binary order market for an event:\n  • Winning pool holders receive 100c per share.\n  • Losing pool shares expire worthless.\n  • All open/partially-filled orders are cancelled and escrow released.\n\nAdmin only.",
+      "headers": [
+        { "name": "Authorization", "value": "Bearer {{ jwt }}", "description": "" },
+        { "name": "Content-Type", "value": "application/json", "description": "" }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"winningPoolId\": \"{{ pool_a_id }}\"\n}"
+      }
+    }
+  ]
+}

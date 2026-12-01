@@ -19,6 +19,11 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.sync.Mutex
 import io.github.cdimascio.dotenv.dotenv
 
+/** True when DEV_USER_ID is set in the environment — enables the bearer dev bypass. */
+val isDevMode: Boolean = runCatching {
+    (System.getenv("DEV_USER_ID") ?: dotenv()["DEV_USER_ID"]).isNotBlank()
+}.getOrDefault(false)
+
 private val authLogger = LoggerFactory.getLogger("ClerkAuth")
 
 private val clerkSyncCache = ConcurrentHashMap<String, Long>()
@@ -153,11 +158,24 @@ fun Application.configureAuth() {
                 call.respond(HttpStatusCode.Unauthorized, "Token invalid or expired")
             }
         }
+
+        // Dev-only bypass — accepts ONLY the literal "dev" bearer token when DEV_USER_ID
+        // is set, mapping it to the DEV_USER_ID user. Any other token (e.g. a real Clerk
+        // JWT) returns null here and falls through to the "clerk" scheme, so real accounts
+        // resolve to their real users even in dev. Never registered in production
+        // (DEV_USER_ID absent → isDevMode = false).
+        if (isDevMode) {
+            bearer("dev_bypass") {
+                authenticate { cred ->
+                    if (cred.token == "dev") UserIdPrincipal("dev") else null
+                }
+            }
+        }
     }
 }
 
-val ApplicationCall.userId: String
-    get() = principal<JWTPrincipal>()!!.payload.subject
+val ApplicationCall.userId: String?
+    get() = principal<JWTPrincipal>()?.payload?.subject
 
-val ApplicationCall.clerkUserId: String
+val ApplicationCall.clerkUserId: String?
     get() = userId

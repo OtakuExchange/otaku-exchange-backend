@@ -7,6 +7,7 @@ import io.ktor.server.plugins.contentnegotiation.*
 import io.ktor.server.auth.*
 import org.koin.ktor.ext.get
 import com.otakuexchange.application.controllers.IRouteController
+import com.otakuexchange.plugins.isDevMode
 import org.koin.core.qualifier.named
 import io.ktor.http.*
 import io.ktor.server.response.*
@@ -25,6 +26,7 @@ fun Application.configureRouting() {
     val stakeController    = get<IRouteController>(named("stakeController"))
     val dailyStreakController = get<IRouteController>(named("dailyStreakController"))
     val entityController = get<IRouteController>(named("entityController"))
+    val limitOrderController = get<IRouteController>(named("limitOrderController"))
 
     routing {
         // Handle CORS preflight for all routes
@@ -45,6 +47,7 @@ fun Application.configureRouting() {
             rankController.registerRoutes(this)
             stakeController.registerRoutes(this)      // public: pool list + preview
             entityController.registerRoutes(this)
+            limitOrderController.registerRoutes(this) // public: order book + trade history
         }
 
         // Auth reads/writes — valid JWT required, but no forced user sync
@@ -52,8 +55,12 @@ fun Application.configureRouting() {
             authController.registerProtectedRoutes(this)
         }
 
-        // Protected writes — valid Clerk JWT required
-        authenticate("clerk") {
+        // Protected writes — Clerk JWT always; in dev (DEV_USER_ID set) we additionally
+        // accept the literal "dev" bearer token via dev_bypass. Real JWTs authenticate
+        // through "clerk" and resolve to their real user; the "dev" token authenticates
+        // through "dev_bypass" and maps to DEV_USER_ID.
+        val writeSchemes = if (isDevMode) arrayOf("clerk", "dev_bypass") else arrayOf("clerk")
+        authenticate(*writeSchemes) {
             topicController.registerProtectedRoutes(this)
             eventController.registerProtectedRoutes(this)
             subtopicController.registerProtectedRoutes(this)
@@ -61,6 +68,7 @@ fun Application.configureRouting() {
             stakeController.registerProtectedRoutes(this)  // protected: place stake + resolve
             dailyStreakController.registerProtectedRoutes(this)
             entityController.registerProtectedRoutes(this)
+            limitOrderController.registerProtectedRoutes(this)  // protected: place/cancel orders, positions, settle
         }
     }
 }

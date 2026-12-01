@@ -32,8 +32,8 @@ class AuthController(
         private const val STARTING_BALANCE = 50000L // $500 in cents
     }
 
-    private suspend fun ensureClerkUser(call: io.ktor.server.application.ApplicationCall): User {
-        val clerkId = call.clerkUserId
+    private suspend fun ensureClerkUser(call: io.ktor.server.application.ApplicationCall): User? {
+        val clerkId = call.clerkUserId ?: return null
         val existing = userRepository.findByProviderUserId(clerkId, AuthProvider.CLERK)
         val payload = call.principal<JWTPrincipal>()?.payload
         val avatarUrl = payload?.getClaim("avatarUrl")?.asString()
@@ -67,6 +67,7 @@ class AuthController(
     override fun registerProtectedRoutes(route: Route) {
         route.get("/users/me") {
             val user = ensureClerkUser(call)
+                ?: return@get call.respond(HttpStatusCode.Unauthorized, "Not authenticated")
             call.respond(
                 CurrentUserResponse(
                     id = user.id.toString(),
@@ -82,6 +83,7 @@ class AuthController(
         route.patch("/users/me/username") {
             val req = call.receive<UpdateUsernameRequest>()
             val user = ensureClerkUser(call)
+                ?: return@patch call.respond(HttpStatusCode.Unauthorized, "Not authenticated")
             if (userRepository.findByUsername(req.username) != null) {
                 call.respond(HttpStatusCode.Conflict, "Username already taken")
                 return@patch
