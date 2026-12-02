@@ -29,25 +29,28 @@ class EventSchedulerService(
     private val jobs   = ConcurrentHashMap<Uuid, Job>()
 
     /** Schedule a single event to auto-close at its closeTime. */
-    fun schedule(event: Event) {
-        val delay = event.closeTime - Clock.System.now()
+    fun schedule(event: Event) = schedule(event.id, event.name, event.closeTime)
+
+    /** Schedule event [id] to auto-close at [closeTime], replacing any existing job. */
+    fun schedule(id: Uuid, name: String, closeTime: kotlin.time.Instant) {
+        val delay = closeTime - Clock.System.now()
         if (delay.isNegative() || delay.inWholeMilliseconds == 0L) {
-            logger.info("Event ${event.id} (${event.name}) closeTime already passed — skipping schedule")
+            logger.info("Event $id ($name) closeTime already passed — skipping schedule")
             return
         }
 
         // Cancel any existing job for this event (e.g. closeTime was updated)
-        jobs[event.id]?.cancel()
+        jobs[id]?.cancel()
 
         val job = scope.launch {
-            logger.info("Scheduled auto-close for event ${event.id} (${event.name}) in ${delay.inWholeMinutes}m")
+            logger.info("Scheduled auto-close for event $id ($name) in ${delay.inWholeMinutes}m")
             delay(delay)
-            logger.info("Auto-closing staking for event ${event.id} (${event.name})")
-            eventRepository.closeStaking(event.id)
-            jobs.remove(event.id)
+            logger.info("Auto-closing staking for event $id ($name)")
+            eventRepository.closeStaking(id)
+            jobs.remove(id)
         }
 
-        jobs[event.id] = job
+        jobs[id] = job
     }
 
     /** Cancel the scheduled auto-close for an event (e.g. admin manually manages it). */

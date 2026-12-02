@@ -37,4 +37,10 @@ interface IOrderRepository {
      * orders can be placed. Safe to call more than once (positions are zeroed).
      */
     suspend fun settleEvent(eventId: Uuid, winningPoolId: Uuid)
+
+    /**
+     * Void a cancelled event's order market: cancel/refund resting orders and
+     * refund remaining shares at their average cost. Leaves event status alone.
+     */
+    suspend fun voidEvent(eventId: Uuid)
 }

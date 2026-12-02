@@ -259,6 +259,42 @@ class NeonOrderRepository : IOrderRepository {
         }
     }
 
+    override suspend fun voidEvent(eventId: Uuid) {
+        transaction { voidEventInCurrentTransaction(eventId) }
+    }
+
+    /**
+     * Void the order market for [eventId] inside the caller's transaction:
+     * cancel resting orders (releasing escrow) and refund every remaining share
+     * at the price its holder paid (quantity * avgPrice). Shares already merged
+     * into cash were paid out at the time and are not touched. Does not change
+     * the event's status; the caller owns that.
+     */
+    fun voidEventInCurrentTransaction(eventId: Uuid) {
+        val now = Clock.System.now()
+
+        OrderTable.selectAll()
+            .where { (OrderTable.eventId eq eventId) and (OrderTable.status inList openStatuses) }
+            .map { it.toOrder() }
+            .forEach { o ->
+                releaseFunds(o.userId, o.price.toLong() * o.remainingQuantity)
+                OrderTable.update({ OrderTable.id eq o.id }) {
+                    it[status] = OrderStatus.cancelled.name
+                    it[updatedAt] = now
+                }
+            }
+
+        PositionTable.selectAll()
+            .where { (PositionTable.eventId eq eventId) and (PositionTable.quantity greater 0L) }
+            .map { Triple(it[PositionTable.userId], it[PositionTable.quantity], it[PositionTable.avgPrice]) }
+            .forEach { (uid, qty, avg) -> creditFunds(uid, qty * avg.toLong()) }
+
+        PositionTable.update({ PositionTable.eventId eq eventId }) {
+            it[quantity] = 0L
+            it[updatedAt] = now
+        }
+    }
+
     // --- escrow helpers (run inside the caller's transaction) ---
 
     /** Reserve [amount] of the user's available balance. Returns false if insufficient. */

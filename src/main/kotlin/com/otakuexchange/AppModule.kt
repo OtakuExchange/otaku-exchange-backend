@@ -54,6 +54,18 @@ import com.otakuexchange.infra.repositories.orders.NeonTradeRepository
 import com.otakuexchange.domain.services.LimitOrderService
 import com.otakuexchange.application.controllers.LimitOrderController
 
+import com.otakuexchange.domain.pandascore.IPandaScoreClient
+import com.otakuexchange.domain.pandascore.PandaScoreConfig
+import com.otakuexchange.domain.repositories.IEventSettlementRepository
+import com.otakuexchange.domain.repositories.IPandaScoreEventRepository
+import com.otakuexchange.domain.services.PandaScoreJobs
+import com.otakuexchange.domain.services.PandaScoreSyncService
+import com.otakuexchange.domain.pandascore.ILogoColorReader
+import com.otakuexchange.infra.pandascore.LogoColorReader
+import com.otakuexchange.infra.pandascore.PandaScoreClient
+import com.otakuexchange.infra.repositories.NeonEventSettlementRepository
+import com.otakuexchange.infra.repositories.NeonPandaScoreEventRepository
+
 import org.koin.core.qualifier.named
 
 val appModule = module {
@@ -80,8 +92,27 @@ val appModule = module {
     single<IPositionRepository> { NeonPositionRepository() }
     single<ITradeRepository>    { NeonTradeRepository() }
 
+    // Settlement + PandaScore auto-import/settle
+    single<IEventSettlementRepository>  { NeonEventSettlementRepository() }
+    single<IPandaScoreEventRepository>  { NeonPandaScoreEventRepository() }
+    single { PandaScoreConfig.fromEnv() }
+    single<IPandaScoreClient> { PandaScoreClient(get()) }
+    single<ILogoColorReader>  { LogoColorReader() }
+
     // Services
     single { EventSchedulerService(get()) }
+    single {
+        PandaScoreSyncService(
+            config               = get(),
+            client               = get(),
+            repository           = get(),
+            settlementRepository = get(),
+            parimutuelService    = get(),
+            scheduler            = get(),
+            logoColorReader      = get()
+        )
+    }
+    single { PandaScoreJobs(get(), get(), get()) }
     single {
         ParimutuelService(
             stakeRepository       = get(),

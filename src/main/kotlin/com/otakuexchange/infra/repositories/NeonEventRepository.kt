@@ -98,7 +98,11 @@ class NeonEventRepository : IEventRepository {
     }
 
     override suspend fun closeStaking(id: Uuid): Boolean = transaction {
-        EventTable.update({ EventTable.id eq id }) {
+        // Only close events still taking bets: a late timer must never pull a
+        // resolved or voided event back to staking_closed (it would be settled again).
+        EventTable.update({
+            (EventTable.id eq id) and (EventTable.status inList listOf(EventStatus.open.name, EventStatus.hidden.name))
+        }) {
             it[status] = "staking_closed"
         } > 0
     }
