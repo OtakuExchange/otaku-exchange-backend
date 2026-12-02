@@ -12,8 +12,8 @@ import kotlin.time.Duration.Companion.minutes
 data class PandaScoreConfig(
     val apiToken: String?,
     val baseUrl: String = "https://api.pandascore.co",
-    /** PandaScore videogame slugs, e.g. "lol", "csgo" (Counter-Strike), "rl". */
-    val videogames: List<String> = listOf("lol", "csgo", "rl"),
+    /** PandaScore videogame URL slugs, e.g. "lol", "csgo" (Counter-Strike), "rl", "dota2", "valorant". */
+    val videogames: List<String> = listOf("lol", "csgo", "rl", "dota2", "valorant"),
     /** Tournament tiers to import (PandaScore uses s, a, b, c, d). */
     val tiers: List<String> = listOf("s", "a"),
     /**

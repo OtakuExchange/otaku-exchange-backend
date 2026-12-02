@@ -48,6 +48,7 @@ class PandaScoreSyncService(
             "csgo" to "Counter-Strike",
             "cs-go" to "Counter-Strike",
             "rl"   to "Rocket League",
+            "dota2" to "Dota 2",
             "dota-2" to "Dota 2",
             "valorant" to "Valorant"
         )
